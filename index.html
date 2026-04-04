@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI 英語尋寶獵人</title>
+    <title>AI 英語尋寶獵人 (幼兒版)</title>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
     
@@ -17,22 +17,51 @@
             overflow: hidden;
         }
         
-        h1 { color: #ff6b6b; margin: 10px 0; text-shadow: 2px 2px 0px #fff; }
+        h1 { color: #ff6b6b; margin: 10px 0; text-shadow: 2px 2px 0px #fff; font-size: 1.8rem;}
+
+        /* 新的頂部區域容器 */
+        #header-area {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end; /* 將內容靠右對齊 */
+            margin: 0px 20px 0; /* 調整邊距，使其遠離邊緣 */
+        }
+
+        #score-board {
+            font-size: 1.2rem;
+            color: #ff9f43;
+            margin: 0; /* 移除舊邊距 */
+        }
+
+        /* 新的發音按鈕樣式 (位於右上角) */
+        #speak-btn {
+            font-size: 0.9rem; /* 縮小字體 */
+            padding: 6px 12px; /* 縮小內邊距 */
+            background-color: #54a0ff;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #2e86de;
+            margin-top: 3px; /* 與星星保持距離 */
+            transition: transform 0.1s;
+        }
+        #speak-btn:active { transform: translateY(3px); box-shadow: none; }
 
         #game-container {
             position: relative;
             width: 90%;
             max-width: 640px;
-            margin: 0 auto;
-            border: 10px solid #ffd93d;
+            margin: 10px auto;
+            border: 8px solid #ffd93d;
             border-radius: 20px;
             background: #000;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
         }
 
         video {
             width: 100%;
-            border-radius: 10px;
+            border-radius: 12px;
             display: block;
         }
 
@@ -47,52 +76,47 @@
         .target-word {
             background: rgba(255, 255, 255, 0.9);
             display: inline-block;
-            padding: 10px 30px;
+            padding: 8px 24px;
             border-radius: 50px;
-            font-size: 3rem;
+            font-size: 2.5rem;
             font-weight: bold;
             color: #4ecdc4;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-            margin-bottom: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            margin-bottom: 5px;
         }
 
         .chinese-hint {
             display: block;
-            font-size: 1.5rem;
+            font-size: 1.2rem;
             color: #555;
             background: rgba(255,255,255,0.8);
             width: fit-content;
             margin: 5px auto;
-            padding: 5px 15px;
-            border-radius: 15px;
+            padding: 5px 12px;
+            border-radius: 12px;
         }
 
         #status {
-            margin-top: 10px;
-            font-size: 1.2rem;
+            margin-top: 15px;
+            font-size: 1.1rem;
             color: #666;
         }
 
-        #score-board {
-            font-size: 1.5rem;
-            margin: 10px;
-            color: #ff9f43;
-        }
-
-        button {
-            font-size: 1.2rem;
-            padding: 15px 30px;
+        /* 新的開始按鈕樣式 */
+        #start-btn {
+            font-size: 1.1rem;
+            padding: 12px 24px;
             background-color: #1dd1a1;
             color: white;
             border: none;
             border-radius: 50px;
             cursor: pointer;
-            margin-top: 20px;
-            box-shadow: 0 5px 0 #10ac84;
+            box-shadow: 0 4px 0 #10ac84;
             transition: transform 0.1s;
+            display: block; /* 使其在新行顯示 */
+            margin: 15px auto 20px; /* 置中 */
         }
-
-        button:active { transform: translateY(5px); box-shadow: none; }
+        #start-btn:active { transform: translateY(4px); box-shadow: none; }
 
         /* 成功特效 */
         .success-anim {
@@ -102,7 +126,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            font-size: 5rem;
+            font-size: 4rem;
             display: none;
             z-index: 10;
         }
@@ -128,7 +152,10 @@
 
     <h1>🦁 AI 英語尋寶獵人</h1>
     
-    <div id="score-board">⭐ 星星: <span id="score">0</span></div>
+    <div id="header-area">
+        <div id="score-board">⭐ 星星: <span id="score">0</span></div>
+        <button id="speak-btn" onclick="speakCurrentWord()">🔊 聽發音</button>
+    </div>
 
     <div id="game-container">
         <video id="webcam" autoplay playsinline muted></video>
@@ -145,33 +172,31 @@
 
     <div id="status">點擊按鈕開始遊戲</div>
     <button id="start-btn" onclick="init()">▶ 開始遊戲 (Start)</button>
-    <button onclick="speakCurrentWord()" style="background-color: #54a0ff; box-shadow: 0 5px 0 #2e86de;">🔊 聽發音</button>
 
     <script>
         let model;
         let video;
-        let currentTarget = "";
         let score = 0;
         let isDetecting = false;
 
-        // 適合小孩找得到的物品 (Coco-SSD 支援的類別)
+        // 適合小孩找得到的物品 (移除圖示 Emoji)
         const vocabList = [
-            { en: 'cup', zh: '杯子', icon: '☕' },
-            { en: 'bottle', zh: '瓶子', icon: '🍾' },
-            { en: 'book', zh: '書', icon: '📕' },
-            { en: 'cell phone', zh: '手機', icon: '📱' },
-            { en: 'banana', zh: '香蕉', icon: '🍌' },
-            { en: 'apple', zh: '蘋果', icon: '🍎' },
-            { en: 'orange', zh: '橘子', icon: '🍊' },
-            { en: 'spoon', zh: '湯匙', icon: '🥄' },
-            { en: 'bowl', zh: '碗', icon: '🥣' },
-            { en: 'chair', zh: '椅子', icon: '🪑' },
-            { en: 'cat', zh: '貓咪', icon: '🐱' },
-            { en: 'dog', zh: '狗狗', icon: '🐶' },
-            { en: 'person', zh: '人 (爸爸/媽媽)', icon: '👩' },
-            { en: 'remote', zh: '遙控器', icon: '📺' },
-            { en: 'scissors', zh: '剪刀', icon: '✂️' },
-            { en: 'teddy bear', zh: '泰迪熊', icon: '🧸' }
+            { en: 'cup', zh: '杯子' },
+            { en: 'bottle', zh: '瓶子' },
+            { en: 'book', zh: '書' },
+            { en: 'cell phone', zh: '手機' },
+            { en: 'banana', zh: '香蕉' },
+            { en: 'apple', zh: '蘋果' },
+            { en: 'orange', zh: '橘子' },
+            { en: 'spoon', zh: '湯匙' },
+            { en: 'bowl', zh: '碗' },
+            { en: 'chair', zh: '椅子' },
+            { en: 'cat', zh: '貓咪' },
+            { en: 'dog', zh: '狗狗' },
+            { en: 'person', zh: '人 (爸爸/媽媽)' },
+            { en: 'remote', zh: '遙控器' },
+            { en: 'scissors', zh: '剪刀' },
+            { en: 'teddy bear', zh: '泰迪熊' }
         ];
 
         let currentItem = null;
@@ -217,13 +242,14 @@
         
         loadModel();
 
-        // 選擇下一個單字
+        // 選擇下一個單字 (修改 1: 移除提示圖示)
         function nextWord() {
             const randomIndex = Math.floor(Math.random() * vocabList.length);
             currentItem = vocabList[randomIndex];
             
             document.getElementById('target-word').innerText = currentItem.en;
-            document.getElementById('chinese-hint').innerText = `${currentItem.icon} 找找看：${currentItem.zh}`;
+            // **修改處：移除圖示，僅顯示中文提示**
+            document.getElementById('chinese-hint').innerText = `找找看：${currentItem.zh}`;
             
             // 語音朗讀
             speakCurrentWord();
