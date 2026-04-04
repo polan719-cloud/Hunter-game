@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI 英語尋寶獵人 (幼兒版)</title>
+    <title>AI 英語尋寶獵人 (進階幼兒版)</title>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
     
@@ -19,32 +19,49 @@
         
         h1 { color: #ff6b6b; margin: 10px 0; text-shadow: 2px 2px 0px #fff; font-size: 1.8rem;}
 
-        /* 新的頂部區域容器 */
+        /* 頂部區域容器 (左右排開) */
         #header-area {
             display: flex;
-            flex-direction: column;
-            align-items: flex-end; /* 將內容靠右對齊 */
-            margin: 0px 20px 0; /* 調整邊距，使其遠離邊緣 */
+            justify-content: space-between; /* 左右分開 */
+            align-items: flex-end;
+            margin: 0px 20px 10px;
         }
 
+        /* 左側 Reset 按鈕 */
+        #reset-btn {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #27ae60;
+            background: transparent;
+            border: 3px solid #27ae60;
+            border-radius: 12px;
+            padding: 5px 15px;
+            cursor: pointer;
+            box-shadow: 2px 2px 0px #27ae60;
+            transition: transform 0.1s;
+        }
+        #reset-btn:active { transform: translateY(2px); box-shadow: 0px 0px 0px; }
+
+        /* 右側分數與發音 */
+        #score-board-area {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
         #score-board {
             font-size: 1.2rem;
             color: #ff9f43;
-            margin: 0; /* 移除舊邊距 */
+            margin: 0 0 5px 0;
         }
-
-        /* 新的發音按鈕樣式 (位於右上角) */
         #speak-btn {
-            font-size: 0.9rem; /* 縮小字體 */
-            padding: 6px 12px; /* 縮小內邊距 */
+            font-size: 0.9rem;
+            padding: 6px 12px;
             background-color: #54a0ff;
             color: white;
             border: none;
             border-radius: 50px;
             cursor: pointer;
             box-shadow: 0 3px 0 #2e86de;
-            margin-top: 3px; /* 與星星保持距離 */
-            transition: transform 0.1s;
         }
         #speak-btn:active { transform: translateY(3px); box-shadow: none; }
 
@@ -52,7 +69,7 @@
             position: relative;
             width: 90%;
             max-width: 640px;
-            margin: 10px auto;
+            margin: 0 auto;
             border: 8px solid #ffd93d;
             border-radius: 20px;
             background: #000;
@@ -70,7 +87,7 @@
             top: 10px;
             left: 0;
             width: 100%;
-            pointer-events: none;
+            pointer-events: none; /* 讓點擊可以穿透 */
         }
 
         .target-word {
@@ -96,13 +113,34 @@
             border-radius: 12px;
         }
 
+        /* 藍色打勾確認按鈕 */
+        #confirm-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 60px;
+            height: 60px;
+            font-size: 2.5rem;
+            color: #3498db;
+            background: rgba(255, 255, 255, 0.7);
+            border: 4px solid #3498db;
+            border-radius: 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            display: none; /* 一開始先隱藏 */
+        }
+        #confirm-btn:active { background: rgba(255, 255, 255, 1); transform: scale(0.95); }
+
         #status {
             margin-top: 15px;
             font-size: 1.1rem;
             color: #666;
+            font-weight: bold;
         }
 
-        /* 新的開始按鈕樣式 */
         #start-btn {
             font-size: 1.1rem;
             padding: 12px 24px;
@@ -112,34 +150,36 @@
             border-radius: 50px;
             cursor: pointer;
             box-shadow: 0 4px 0 #10ac84;
-            transition: transform 0.1s;
-            display: block; /* 使其在新行顯示 */
-            margin: 15px auto 20px; /* 置中 */
-        }
-        #start-btn:active { transform: translateY(4px); box-shadow: none; }
-
-        /* 成功特效 */
-        .success-anim {
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(255, 217, 61, 0.6);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 4rem;
-            display: none;
-            z-index: 10;
+            margin: 15px auto 20px;
         }
         
-        .loading {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
+        /* 成功特效 */
+        .success-anim {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(46, 204, 113, 0.8);
+            display: flex; justify-content: center; align-items: center;
+            font-size: 4rem; display: none; z-index: 30; border-radius: 12px;
+        }
+        
+        /* 提示圖片遮罩 */
+        #hint-overlay {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            display: none; z-index: 30; border-radius: 12px; color: white; font-size: 1.5rem;
+        }
+        #hint-image {
+            font-size: 8rem; /* 用超大 Emoji 當作圖片 */
+            margin-bottom: 20px;
             background: white;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 999;
+            border-radius: 20px;
+            padding: 20px;
+        }
+
+        .loading {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 999;
         }
     </style>
 </head>
@@ -147,26 +187,35 @@
 
     <div id="loading-screen" class="loading">
         <h2>🤖 AI 正在準備中...</h2>
-        <p>請稍等，正在載入大腦 (TensorFlow)</p>
+        <p>請稍等</p>
     </div>
 
     <h1>🦁 AI 英語尋寶獵人</h1>
     
     <div id="header-area">
-        <div id="score-board">⭐ 星星: <span id="score">0</span></div>
-        <button id="speak-btn" onclick="speakCurrentWord()">🔊 聽發音</button>
+        <button id="reset-btn" onclick="resetGame()">Reset</button>
+        
+        <div id="score-board-area">
+            <div id="score-board">⭐ 星星: <span id="score">0</span></div>
+            <button id="speak-btn" onclick="speakCurrentWord()">🔊 聽發音</button>
+        </div>
     </div>
 
     <div id="game-container">
         <video id="webcam" autoplay playsinline muted></video>
+        
+        <div id="confirm-btn" onclick="checkItem()">✓</div>
         
         <div id="overlay">
             <div class="target-word" id="target-word">?</div>
             <div class="chinese-hint" id="chinese-hint">準備開始</div>
         </div>
 
-        <div id="success-overlay" class="success-anim">
-            🎉 Great!
+        <div id="success-overlay" class="success-anim">🎉 答對了!</div>
+        
+        <div id="hint-overlay">
+            <div id="hint-image">🍎</div>
+            <div>這就是 <span id="hint-zh-word">蘋果</span>！</div>
         </div>
     </div>
 
@@ -177,31 +226,31 @@
         let model;
         let video;
         let score = 0;
-        let isDetecting = false;
+        let errorCount = 0; // 記錄錯誤次數
+        let isProcessing = false;
 
-        // 適合小孩找得到的物品 (移除圖示 Emoji)
+        // 加入 icon 作為錯誤時的圖片提示
         const vocabList = [
-            { en: 'cup', zh: '杯子' },
-            { en: 'bottle', zh: '瓶子' },
-            { en: 'book', zh: '書' },
-            { en: 'cell phone', zh: '手機' },
-            { en: 'banana', zh: '香蕉' },
-            { en: 'apple', zh: '蘋果' },
-            { en: 'orange', zh: '橘子' },
-            { en: 'spoon', zh: '湯匙' },
-            { en: 'bowl', zh: '碗' },
-            { en: 'chair', zh: '椅子' },
-            { en: 'cat', zh: '貓咪' },
-            { en: 'dog', zh: '狗狗' },
-            { en: 'person', zh: '人 (爸爸/媽媽)' },
-            { en: 'remote', zh: '遙控器' },
-            { en: 'scissors', zh: '剪刀' },
-            { en: 'teddy bear', zh: '泰迪熊' }
+            { en: 'cup', zh: '杯子', icon: '☕' },
+            { en: 'bottle', zh: '瓶子', icon: '🍾' },
+            { en: 'book', zh: '書', icon: '📕' },
+            { en: 'cell phone', zh: '手機', icon: '📱' },
+            { en: 'banana', zh: '香蕉', icon: '🍌' },
+            { en: 'apple', zh: '蘋果', icon: '🍎' },
+            { en: 'orange', zh: '橘子', icon: '🍊' },
+            { en: 'spoon', zh: '湯匙', icon: '🥄' },
+            { en: 'bowl', zh: '碗', icon: '🥣' },
+            { en: 'chair', zh: '椅子', icon: '🪑' },
+            { en: 'cat', zh: '貓咪', icon: '🐱' },
+            { en: 'dog', zh: '狗狗', icon: '🐶' },
+            { en: 'person', zh: '人', icon: '👨‍👩‍👦' },
+            { en: 'remote', zh: '遙控器', icon: '📺' },
+            { en: 'scissors', zh: '剪刀', icon: '✂️' },
+            { en: 'teddy bear', zh: '泰迪熊', icon: '🧸' }
         ];
 
         let currentItem = null;
 
-        // 初始化
         async function init() {
             const startBtn = document.getElementById('start-btn');
             startBtn.style.display = 'none';
@@ -209,32 +258,27 @@
 
             video = document.getElementById('webcam');
 
-            // 請求攝影機權限
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'environment' }, // 優先使用後鏡頭
+                    video: { facingMode: 'environment' },
                     audio: false
                 });
                 video.srcObject = stream;
                 
-                // 等待影片載入
                 await new Promise((resolve) => {
-                    video.onloadedmetadata = () => {
-                        resolve(video);
-                    };
+                    video.onloadedmetadata = () => resolve(video);
                 });
 
-                document.getElementById('status').innerText = "AI 偵測中...請找尋物品！";
+                document.getElementById('status').innerText = "對準物品後，按下打勾(✓)！";
+                document.getElementById('confirm-btn').style.display = 'flex'; // 顯示打勾按鈕
                 nextWord();
-                detectFrame();
 
             } catch (err) {
-                alert("無法開啟攝影機，請確認權限允許。\nError: " + err.message);
+                alert("無法開啟攝影機。\nError: " + err.message);
                 location.reload();
             }
         }
 
-        // 載入模型
         async function loadModel() {
             model = await cocoSsd.load();
             document.getElementById('loading-screen').style.display = 'none';
@@ -242,53 +286,48 @@
         
         loadModel();
 
-        // 選擇下一個單字 (修改 1: 移除提示圖示)
+        // 換下一位挑戰者時歸零
+        function resetGame() {
+            score = 0;
+            errorCount = 0;
+            document.getElementById('score').innerText = score;
+            document.getElementById('status').innerText = "分數已重置，重新開始！";
+            nextWord();
+        }
+
         function nextWord() {
+            errorCount = 0; // 新單字錯誤歸零
             const randomIndex = Math.floor(Math.random() * vocabList.length);
             currentItem = vocabList[randomIndex];
             
             document.getElementById('target-word').innerText = currentItem.en;
-            // **修改處：移除圖示，僅顯示中文提示**
             document.getElementById('chinese-hint').innerText = `找找看：${currentItem.zh}`;
             
-            // 語音朗讀
             speakCurrentWord();
-            
-            isDetecting = true;
         }
 
-        // 文字轉語音 (TTS)
+        // 發音變慢、咬字清楚
         function speakCurrentWord() {
             if (!currentItem) return;
             const utterance = new SpeechSynthesisUtterance(currentItem.en);
             utterance.lang = 'en-US';
-            utterance.rate = 0.8; // 講慢一點給小孩聽
+            utterance.rate = 0.6; // 調整這裡：0.6 比原本的 0.8 更慢、更清楚
             window.speechSynthesis.speak(utterance);
         }
 
-        function speakSuccess() {
-            const sounds = ["Good job!", "Excellent!", "You found it!", "Amazing!"];
-            const text = sounds[Math.floor(Math.random() * sounds.length)];
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'en-US';
-            utterance.rate = 1;
-            window.speechSynthesis.speak(utterance);
-        }
+        // 手動按下 ✓ 進行檢查
+        async function checkItem() {
+            if (isProcessing) return; // 防止狂按
+            isProcessing = true;
+            document.getElementById('status').innerText = "👀 AI 確認中...";
 
-        // AI 偵測循環
-        async function detectFrame() {
-            if (!isDetecting) {
-                requestAnimationFrame(detectFrame);
-                return;
-            }
-
-            // 讓 AI 看畫面
+            // 擷取當前畫面進行辨識
             const predictions = await model.detect(video);
 
             let found = false;
             predictions.forEach(prediction => {
-                // 如果信心度 > 60% 且物品名稱符合
-                if (prediction.score > 0.6 && prediction.class === currentItem.en) {
+                // 如果信心度大於 50% 且名稱符合
+                if (prediction.score > 0.5 && prediction.class === currentItem.en) {
                     found = true;
                 }
             });
@@ -296,26 +335,69 @@
             if (found) {
                 handleSuccess();
             } else {
-                requestAnimationFrame(detectFrame);
+                handleFail();
             }
         }
 
-        // 找到物品時的處理
         function handleSuccess() {
-            isDetecting = false;
             score++;
             document.getElementById('score').innerText = score;
+            document.getElementById('status').innerText = "太棒了！對準物品後，按下打勾(✓)！";
             
-            // 顯示成功動畫
             const successDiv = document.getElementById('success-overlay');
             successDiv.style.display = 'flex';
-            speakSuccess();
+            
+            const utterance = new SpeechSynthesisUtterance("Good job!");
+            utterance.lang = 'en-US';
+            utterance.rate = 0.8;
+            window.speechSynthesis.speak(utterance);
 
             setTimeout(() => {
                 successDiv.style.display = 'none';
-                nextWord();
-                requestAnimationFrame(detectFrame);
-            }, 2000); // 2秒後下一題
+                isProcessing = false;
+                nextWord(); // 換下一題
+            }, 2000);
+        }
+
+        // 答錯的處理邏輯
+        function handleFail() {
+            errorCount++;
+            
+            if (errorCount >= 3) {
+                // 錯誤 3 次：顯示大圖片提示，並唸 2 次
+                document.getElementById('status').innerText = "沒關係，看看提示圖片！";
+                const hintDiv = document.getElementById('hint-overlay');
+                document.getElementById('hint-image').innerText = currentItem.icon;
+                document.getElementById('hint-zh-word').innerText = currentItem.zh;
+                hintDiv.style.display = 'flex';
+
+                // 第 1 次發音
+                speakCurrentWord();
+                
+                // 隔 1.5 秒後 第 2 次發音
+                setTimeout(() => {
+                    speakCurrentWord();
+                }, 1500);
+
+                // 3.5 秒後關閉提示，讓孩子再試一次
+                setTimeout(() => {
+                    hintDiv.style.display = 'none';
+                    document.getElementById('status').innerText = "再試一次！對準後按 ✓";
+                    errorCount = 0; // 重新計算錯誤次數
+                    isProcessing = false;
+                }, 3500);
+
+            } else {
+                // 錯誤 1~2 次
+                document.getElementById('status').innerText = `找不到 ${currentItem.zh}，再試一次！(錯誤 ${errorCount}/3)`;
+                const utterance = new SpeechSynthesisUtterance("Try again");
+                utterance.lang = 'en-US';
+                window.speechSynthesis.speak(utterance);
+                
+                setTimeout(() => {
+                    isProcessing = false;
+                }, 1000);
+            }
         }
     </script>
 </body>
